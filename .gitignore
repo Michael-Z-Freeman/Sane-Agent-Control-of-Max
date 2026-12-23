@@ -1,0 +1,10 @@
+# Max/MSP build artifacts
+*.mxb
+*.mxe
+
+# macOS
+.DS_Store
+__MACOSX
+
+# Claude
+.claude/
