@@ -9,7 +9,7 @@
             "modernui": 1
         },
         "classnamespace": "box",
-        "rect": [ 34.0, 95.0, 952.0, 853.0 ],
+        "rect": [ 34.0, 95.0, 1444.0, 853.0 ],
         "boxes": [
             {
                 "box": {
@@ -76,7 +76,7 @@
                     "numinlets": 1,
                     "numoutlets": 1,
                     "outlettype": [ "" ],
-                    "patching_rect": [ 134.0, 421.59000000000003, 663.0, 482.0 ],
+                    "patching_rect": [ 134.0, 360.0, 663.0, 482.0 ],
                     "saved_object_attributes": {
                         "parameter_enable": 0
                     }
