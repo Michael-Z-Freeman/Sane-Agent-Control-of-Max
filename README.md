@@ -20,49 +20,23 @@ This project is a proof of concept for something bigger: **direct programmatic a
 
 Open [`Sane Agent Control of Max.maxpat`](Sane%20Agent%20Control%20of%20Max.maxpat) in **Max 9**.
 
-Inside the patch, a single `v8.codebox` runs a minimal localhost HTTP server on `http://127.0.0.1:8080`:
+Inside the patch, a single `v8.codebox` runs a localhost HTTP server on `http://127.0.0.1:8080` protected by a per-session secret token:
 
-```js
-const http = require("http");
+- On startup, the bridge generates a fresh random 256-bit token and writes it to `~/.max-bridge-token` (outside this repository).
+- Every `POST` request must include that token in the `X-Max-Token` header (`401 Unauthorized` otherwise).
+- Requests carrying a browser `Origin` header are rejected outright (`403 Forbidden`), and non-`POST` methods (including CORS preflights) are rejected (`405 Method Not Allowed`).
 
-const PORT = 8080;
-
-const server = http.createServer((req, res) => {
-  if (req.method !== "POST") {
-    res.writeHead(405);
-    res.end("POST JavaScript code to execute");
-    return;
-  }
-
-  let body = "";
-  req.on("data", chunk => { body += chunk; });
-  req.on("end", () => {
-    try {
-      // Runs with direct access to `this.patcher` and `max`
-      const fn = new Function("patcher", "max", body);
-      const result = fn(this.patcher, max);
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, result: result ?? null }));
-    } catch (err) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: false, error: err.message }));
-    }
-  });
-});
-
-server.listen(PORT, "127.0.0.1", () => {
-  post(`Max v8 bridge listening on http://127.0.0.1:${PORT}\n`);
-});
-```
-
-Any AI agent (or script) can now inspect, create, wire, style, and control objects live inside Max by POSTing JavaScript with direct access to `patcher` and `max`:
+Any AI agent (or local script) can inspect, create, wire, style, and control objects live inside Max by reading `~/.max-bridge-token` and POSTing JavaScript with direct access to `patcher` and `max`:
 
 ```bash
 curl -sS -X POST http://127.0.0.1:8080 \
+  -H "X-Max-Token: $(cat ~/.max-bridge-token)" \
   -d 'return { name: patcher.name, count: patcher.count };'
 ```
 
-> **Note:** The bridge binds strictly to `127.0.0.1` (localhost only) and executes posted JavaScript directly in Max's V8 runtime. Use it strictly for local development.
+### Security Model
+
+Because the bridge executes posted JavaScript directly inside Max's V8 runtime, binding to `127.0.0.1` alone isn't enough—a webpage open in your browser could otherwise send a cross-origin `POST` request to `localhost:8080`. Requiring a runtime-generated secret in the `X-Max-Token` header and rejecting `Origin` headers prevents browser-based CSRF and DNS-rebinding attacks while keeping zero secrets in Git. Use this strictly for local development.
 
 ---
 
