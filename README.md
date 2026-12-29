@@ -26,12 +26,23 @@ Inside the patch, a single `v8.codebox` runs a localhost HTTP server on `http://
 - Every `POST` request must include that token in the `X-Max-Token` header (`401 Unauthorized` otherwise).
 - Requests carrying a browser `Origin` header are rejected outright (`403 Forbidden`), and non-`POST` methods (including CORS preflights) are rejected (`405 Method Not Allowed`).
 
-Any AI agent (or local script) can inspect, create, wire, style, and control objects live inside Max by reading `~/.max-bridge-token` and POSTing JavaScript with direct access to `patcher` and `max`:
+Any AI agent (or local script) can inspect, create, wire, style, and control objects live inside Max by reading `~/.max-bridge-token` and POSTing JavaScript with direct access to `patcher`, `max`, and the `bridge` helper:
 
 ```bash
+# Inspect the bridge patcher
 curl -sS -X POST http://127.0.0.1:8080 \
   -H "X-Max-Token: $(cat ~/.max-bridge-token)" \
   -d 'return { name: patcher.name, count: patcher.count };'
+
+# List all open Max patches (even when Max is in the background)
+curl -sS -X POST http://127.0.0.1:8080 \
+  -H "X-Max-Token: $(cat ~/.max-bridge-token)" \
+  -d 'return bridge.listPatchers();'
+
+# Target another open patch by name
+curl -sS -X POST http://127.0.0.1:8080 \
+  -H "X-Max-Token: $(cat ~/.max-bridge-token)" \
+  -d 'const p = bridge.findPatcher("My Patch"); return p ? { name: p.name, count: p.count } : null;'
 ```
 
 ### Security Model
